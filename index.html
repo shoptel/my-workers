@@ -1,0 +1,618 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Shoptel admin</title>
+<meta name="claude:search" content="Admin panel for a small online store that sells dresses, maligai porul (groceries) and jewels. Opens with a 4-digit PIN, with change and remove PIN on the login screen. Upload products with many photos and an optional size, manage categories, copy each product detail from its own box, and download photos in HD. Can save to a Firebase project. Purple dashboard with a sidebar.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: deep purple sidebar + light work area. Login is one centered PIN card on the sidebar purple. */
+:root{--bg:#F4F1FB;--surf:#FFFFFF;--surf2:#F0ECFA;--fg:#1D1533;--mut:#6A6288;--line:#E2DCF1;--brand:#5B2FD1;--onbrand:#FFFFFF;--side:#3B1B94;--onside:#F2EDFF;--ok:#17794E;--okbg:#DDF3E8;--warn:#8F5300;--warnbg:#FCEBCB;--bad:#B3261E;--badbg:#FADBD8;--s1:#6A3DE8;--s2:#12805A;--s3:#C2600A;--s4:#2A6FD6;--t1:#FBDDEA;--t2:#D6F1DD;--t3:#FCE4C3;--t4:#E4D9FB;--head:'Space Grotesk',Inter,system-ui,sans-serif;--body:Inter,'Noto Sans Tamil',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#130F21;--surf:#1D1830;--surf2:#262040;--fg:#EEEAFB;--mut:#A8A0C7;--line:#31294F;--brand:#9B7BFF;--onbrand:#140B33;--side:#22134F;--ok:#6BD6A3;--okbg:#14382A;--warn:#F2C071;--warnbg:#3E2D0E;--bad:#FF9C94;--badbg:#431B18;--t1:#4A2238;--t2:#1B3D2A;--t3:#46300F;--t4:#33265E;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#130F21;--surf:#1D1830;--surf2:#262040;--fg:#EEEAFB;--mut:#A8A0C7;--line:#31294F;--brand:#9B7BFF;--onbrand:#140B33;--side:#22134F;--ok:#6BD6A3;--okbg:#14382A;--warn:#F2C071;--warnbg:#3E2D0E;--bad:#FF9C94;--badbg:#431B18;--t1:#4A2238;--t2:#1B3D2A;--t3:#46300F;--t4:#33265E;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 var(--body);font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--head);font-weight:600;margin:0}
+h1{font-size:24px}h2{font-size:16px}h3{font-size:15px}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.ic{flex:none}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;background:var(--brand);color:var(--onbrand);border-radius:10px;padding:9px 14px;font-weight:600;font-size:13px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--fg);border-color:var(--line)}
+.btn.danger{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+.btn.sm{padding:6px 10px;font-size:12px}
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
+.side{background:var(--side);color:var(--onside);position:sticky;top:0;height:100vh;align-self:start}
+.sin{display:flex;flex-direction:column;gap:18px;height:100%;padding-block:22px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:16px}
+.brand{font:700 20px var(--head)}
+.brand small{display:block;font:400 12px var(--body)}
+.side nav{display:flex;flex-direction:column;gap:4px}
+.nav{display:flex;align-items:center;gap:10px;width:100%;background:transparent;border:0;color:var(--onside);padding:10px 12px;border-radius:10px;font:500 14px var(--body);cursor:pointer;text-align:left}
+.nav.on{background:rgba(255,255,255,.18)}
+.nav:hover{background:rgba(255,255,255,.1)}
+.lo{margin-top:auto}
+.main{min-width:0}
+.min{max-width:1100px;padding-block:24px 48px;padding-left:max(28px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.head p{margin:2px 0 0;color:var(--mut)}
+.sec{margin-top:22px}
+.sec>h2{margin-bottom:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{border-radius:14px;padding:14px 16px;color:#fff;background:var(--c)}
+.stat b{display:block;font:600 26px var(--head)}
+.stat span{font-weight:500}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
+.tile{border-radius:14px;padding:14px;min-height:118px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;background:var(--tc);color:var(--fg);border:1px solid var(--line);cursor:pointer;font:inherit}
+.tile .ci{width:34px;height:34px;border-radius:50%;background:var(--surf);display:grid;place-items:center;color:var(--brand)}
+.tile small{display:block;color:var(--mut);font-weight:500}
+.tile strong{font:600 16px var(--head)}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--surf);color:var(--fg);border-radius:999px;padding:6px 13px;font:500 13px var(--body);cursor:pointer}
+.chip.on{background:var(--brand);color:var(--onbrand);border-color:transparent}
+.chip i{font-style:normal;color:var(--mut);margin-left:6px}
+.chip.on i{color:var(--onbrand)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.catform{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.catform input{flex:1 1 180px;min-width:0}
+input,select,textarea{width:100%;font:inherit;color:var(--fg);background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+textarea{min-height:70px;resize:vertical}
+label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin-bottom:4px}
+.recent{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:12px}
+.rc{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0}
+.rc .pph{width:100%;height:96px;border-radius:8px}
+.rc h3{font-size:13px;margin:8px 0 2px;overflow-wrap:anywhere}
+.rc p{margin:0;color:var(--mut);font-size:12px}
+.pph{display:grid;place-items:center;overflow:hidden;background:var(--tc)}
+.pph img{width:100%;height:100%;object-fit:cover}
+.pph span{font:600 24px var(--head);color:var(--fg)}
+.tint1{--tc:var(--t1)}.tint2{--tc:var(--t2)}.tint3{--tc:var(--t3)}.tint4{--tc:var(--t4)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.bar input{flex:1 1 200px;min-width:0;max-width:320px}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px;align-items:start}
+.pcard{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.pcard header{display:flex;gap:12px;align-items:center}
+.pcard .pph{width:64px;height:64px;border-radius:10px;flex:none}
+.pt{min-width:0}
+.pt h3{overflow-wrap:anywhere}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.pill{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--surf2);color:var(--mut);font-weight:600}
+.pill.ok{background:var(--okbg);color:var(--ok)}
+.pill.warn{background:var(--warnbg);color:var(--warn)}
+.pill.bad{background:var(--badbg);color:var(--bad)}
+.box{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surf2);border-radius:10px;padding:8px 10px;margin-top:6px}
+.bt{min-width:0}
+.bl{display:block;font-size:11px;color:var(--mut);font-weight:600}
+.bv{display:block;overflow-wrap:anywhere}
+.cp{flex:none;display:inline-flex;gap:4px;align-items:center;background:transparent;border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:4px 8px;font-size:12px;cursor:pointer}
+.cp.bad{color:var(--bad);border-color:var(--bad)}
+.pcard footer{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.cf{font-size:12px;color:var(--bad);font-weight:600}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:28px 16px;text-align:center;color:var(--mut)}
+.empty h3{color:var(--fg);margin-bottom:4px}
+.empty .btn{margin-top:12px}
+.crow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.crow:first-child{border-top:0}
+.sdot{width:9px;height:9px;border-radius:50%;background:var(--mut);display:inline-block}
+.sdot.on{background:#1FA56F}
+.warnbox{margin-top:12px;background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 12px;font-weight:500}
+.pinbox{max-width:300px;margin-top:16px;text-align:center}
+.pmsg{min-height:21px;margin:8px 0 0;color:var(--mut)}
+.dots{display:flex;gap:14px;justify-content:center;margin:14px 0}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--mut)}
+.dot.on{background:var(--brand);border-color:var(--brand)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.key{height:52px;border-radius:12px;border:1px solid var(--line);background:var(--surf2);color:var(--fg);font:600 18px var(--head);cursor:pointer;display:grid;place-items:center}
+.key:active{transform:scale(.97)}
+.key.sm{font-size:12px;font-family:var(--body)}
+.login{min-height:100%;display:grid;place-items:center;background:var(--side);padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.lcard{background:var(--surf);border-radius:18px;padding:26px 22px;width:100%;max-width:340px;text-align:center}
+.lbrand{font:700 14px var(--head);color:var(--brand);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.lcard .sub{margin:4px 0 0;color:var(--mut)}
+.lact{display:flex;justify-content:center;gap:18px;margin-top:16px;flex-wrap:wrap}
+.lk{background:none;border:0;color:var(--mut);font:500 12px var(--body);cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:12px}
+.lk:hover{color:var(--brand)}
+.sd{width:6px;height:6px;border-radius:50%;background:var(--brand)}
+.modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.mback{position:absolute;inset:0;background:rgba(15,8,40,.58)}
+.mdlg{position:relative;background:var(--surf);border-radius:16px;padding:20px;width:100%;max-width:520px;max-height:100%;overflow:auto}
+.mdlg h2{margin-bottom:14px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fg .full{grid-column:1/-1}
+.err{color:var(--bad);font-weight:600;margin:12px 0 0}
+.mact{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.hint{font-size:12px;color:var(--mut);margin:6px 0 0}
+.thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.th{position:relative}
+.th img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
+.th button{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:var(--surf);color:var(--fg);font-size:13px;line-height:1;cursor:pointer;padding:0}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:60;max-width:90vw;text-align:center}
+@media (max-width:820px){
+ .shell{grid-template-columns:minmax(0,1fr)}
+ .side{position:static;height:auto}
+ .sin{flex-direction:row;align-items:center;overflow-x:auto;padding-block:12px;gap:10px;padding-right:max(16px,env(safe-area-inset-right,0px))}
+ .brand small{display:none}
+ .side nav{flex-direction:row}
+ .nav{width:auto;white-space:nowrap}
+ .lo{margin-top:0;margin-left:auto}
+ .min{padding-left:max(16px,env(safe-area-inset-left,0px))}
+}
+@media (max-width:520px){.fg{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Colourful, centred layout: gradient top bar with centred menu, centred page content */
+:root{--g-brand:linear-gradient(120deg,#6A3DE8,#C2389E);--g-pink:linear-gradient(135deg,#E0489A,#B0236F);--g-green:linear-gradient(135deg,#0E9F6E,#0B7A55);--g-orange:linear-gradient(135deg,#E8710A,#C2410C);--g-blue:linear-gradient(135deg,#3B82F6,#2557D6)}
+.shell{display:block;min-height:100%}
+.side{position:static;height:auto;background:var(--g-brand);color:#fff}
+.sin{flex-direction:row;align-items:center;justify-content:space-between;gap:14px;height:auto;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));overflow-x:auto}
+.brand{color:#fff}
+.brand small{display:none}
+.side nav{flex:1;flex-direction:row;justify-content:center;gap:6px}
+.nav{width:auto;white-space:nowrap;color:#fff}
+.nav.on{background:rgba(255,255,255,.28)}
+.lo{margin:0}
+.main{display:block}
+.min{margin:0 auto;max-width:1100px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));text-align:center}
+.head{flex-direction:column;align-items:center;text-align:center}
+.sec>h2,.row h2{text-align:center}
+.chips,.catform,.bar,.row{justify-content:center}
+.bar input{max-width:420px}
+.pcard,.rc,.crow,.box{text-align:left}
+.stat{text-align:center;box-shadow:0 6px 16px rgba(106,61,232,.22)}
+.stats .stat:nth-child(1){background:var(--g-brand)}
+.stats .stat:nth-child(2){background:var(--g-green)}
+.stats .stat:nth-child(3){background:var(--g-orange)}
+.stats .stat:nth-child(4){background:var(--g-blue)}
+.tile{align-items:center;text-align:center;color:#fff;border:0;box-shadow:0 6px 16px rgba(0,0,0,.14)}
+.tile small{color:#fff}
+.tile.tint1{background:var(--g-pink)}
+.tile.tint2{background:var(--g-green)}
+.tile.tint3{background:var(--g-orange)}
+.tile.tint4{background:var(--g-blue)}
+.btn{background:var(--g-brand);color:#fff}
+.chip.on{background:var(--g-brand);color:#fff}
+.chip:hover{border-color:var(--brand)}
+.pcard{border-top:4px solid var(--cc,var(--brand))}
+.cc1{--cc:#D6338A}.cc2{--cc:#12B981}.cc3{--cc:#E8710A}.cc4{--cc:#3B82F6}
+.login{background:var(--g-brand)}
+.lcard{box-shadow:0 14px 40px rgba(0,0,0,.28)}
+.key:hover{background:var(--t4)}
+.dot.on{background:var(--g-brand);border-color:transparent}
+.empty{background:var(--surf);border-color:var(--brand)}
+@media (max-width:820px){.sin{padding-right:max(16px,env(safe-area-inset-right,0px))}.min{padding-left:max(16px,env(safe-area-inset-left,0px))}}
+</style>
+<div id="app"></div>
+<div id="modal" class="modal" hidden></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script>
+(function(){
+'use strict';
+/* FIREBASE: paste the values from Firebase console > Project settings > Your apps > Web app.
+   Leave apiKey empty to keep everything in this browser only. */
+var FIREBASE_CONFIG={apiKey:'',authDomain:'',projectId:'',storageBucket:'',messagingSenderId:'',appId:''};
+
+var KEY='shoptel_admin_v1';
+var CORE=['Dress','Maligai Porul','Jewels'];
+var ROUTES=['dashboard','products','categories'];
+var $=function(id){return document.getElementById(id)};
+var S={pin:'0000',cats:CORE.slice(),products:[]};
+var ui={authed:false,view:'dashboard',filter:'All',q:'',fails:0,lockUntil:0,confirmDel:null,pf:null};
+var form=null;
+var FB=null;
+
+function fbOn(){return !!(FIREBASE_CONFIG.apiKey&&FIREBASE_CONFIG.projectId)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function inr(n){return '\u20B9'+Number(n||0).toLocaleString('en-IN')}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function slug(s){return String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'product'}
+function idlePf(){return {mode:'idle',buf:'',tmp:'',msg:''}}
+function loginPf(){return {mode:'login',buf:'',tmp:'',msg:'Enter your PIN'}}
+function photosOf(p){return p.photos||(p.photo?[{url:p.photo}]:[])}
+function ic(n){
+ var P={home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',box:'<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',out:'<path d="M9 4H5v16h4"/><path d="M16 8l4 4-4 4"/><path d="M20 12H9"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 012-2h8"/>',trash:'<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/>',plus:'<path d="M12 5v14M5 12h14"/>',up:'<path d="M12 16V5"/><path d="M7 9l5-5 5 5"/><path d="M5 20h14"/>',down:'<path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/>',back:'<path d="M21 5H9l-6 7 6 7h12z"/><path d="M13 10l4 4M17 10l-4 4"/>'};
+ return '<svg class="ic" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P[n]+'</svg>';
+}
+
+function seed(){
+ S.products=[
+  {id:uid(),cat:'Dress',name:'Cotton kurti',price:899,stock:20,size:'M, L, XL',desc:'Soft cotton, straight cut.',extras:[{l:'Colour',v:'Maroon'},{l:'Fabric',v:'Cotton'}],photos:[],sample:true,added:Date.now()-3},
+  {id:uid(),cat:'Maligai Porul',name:'Sesame oil 1 L',price:380,stock:40,size:'',desc:'Cold pressed gingelly oil.',extras:[{l:'Quantity or weight',v:'1 L'}],photos:[],sample:true,added:Date.now()-2},
+  {id:uid(),cat:'Jewels',name:'Temple necklace',price:5999,stock:5,size:'',desc:'Antique gold finish.',extras:[{l:'Weight (g)',v:'22'},{l:'Purity or metal',v:'Gold plated'}],photos:[],sample:true,added:Date.now()-1},
+  {id:uid(),cat:'Maligai Porul',name:'Ponni rice 1 kg',price:70,stock:100,size:'',desc:'',extras:[{l:'Quantity or weight',v:'1 kg'}],photos:[],sample:true,added:Date.now()}
+ ];
+}
+function load(){
+ try{
+  var r=localStorage.getItem(KEY);
+  if(r){var d=JSON.parse(r);
+   if(d&&d.products&&d.cats){
+    if(!('pin' in d))d.pin='0000';
+    S=d;
+    S.products=S.products.filter(function(p){return !(p.cat==='Saree'&&p.sample)});
+    S.products.forEach(function(p){if(p.cat==='Saree')p.cat='Dress';if(!p.photos&&p.photo)p.photos=[{url:p.photo}]});
+    S.cats=S.cats.filter(function(c){return c!=='Saree'});
+    CORE.slice().reverse().forEach(function(c){if(S.cats.indexOf(c)<0)S.cats.unshift(c)});
+    return;
+   }}
+ }catch(e){}
+ seed();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}}
+function toast(t){var e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){e.hidden=true},2800)}
+function find(id){return S.products.filter(function(p){return p.id===id})[0]}
+function catIdx(c){var i=S.cats.indexOf(c);return i<0?0:i}
+function count(c){return S.products.filter(function(p){return p.cat===c}).length}
+
+/* Firebase (loaded only when FIREBASE_CONFIG is filled in) */
+async function initFB(){
+ var base='https://www.gstatic.com/firebasejs/10.12.2/';
+ var A=await import(base+'firebase-app.js'),F=await import(base+'firebase-firestore.js'),T=await import(base+'firebase-storage.js');
+ var app=A.initializeApp(FIREBASE_CONFIG);
+ FB={F:F,T:T,db:F.getFirestore(app),st:T.getStorage(app)};
+}
+async function loadRemote(){
+ var F=FB.F,snap=await F.getDocs(F.collection(FB.db,'products')),list=[];
+ snap.forEach(function(d){list.push(d.data())});
+ list.sort(function(a,b){return (b.added||0)-(a.added||0)});
+ S.products=list;
+ var s=await F.getDoc(F.doc(FB.db,'settings','admin'));
+ if(s.exists()){var d=s.data();S.cats=d.cats||CORE.slice();S.pin=('pin' in d)?d.pin:'0000'}
+ else{S.cats=CORE.slice();S.pin='0000';await dbSettings()}
+}
+function dbSettings(){
+ if(fbOn())return FB.F.setDoc(FB.F.doc(FB.db,'settings','admin'),{cats:S.cats,pin:S.pin==null?null:S.pin});
+ return Promise.resolve(save());
+}
+function sync(){Promise.resolve().then(dbSettings).catch(function(){toast('Could not save changes. Check your connection.')})}
+
+function dots(n){var h='';for(var i=0;i<4;i++)h+='<span class="dot'+(i<n?' on':'')+'"></span>';return '<div class="dots" role="img" aria-label="'+n+' of 4 digits entered">'+h+'</div>'}
+function pad(left){var h='<div class="pad">';for(var i=1;i<=9;i++)h+='<button class="key" data-d="'+i+'">'+i+'</button>';return h+left+'<button class="key" data-d="0">0</button><button class="key" data-a="back" aria-label="Delete last digit">'+ic('back')+'</button></div>'}
+
+function loginHTML(){
+ var f=ui.pf,isLogin=f.mode==='login';
+ var left=isLogin?'<span></span>':'<button class="key sm" data-a="cancel">Cancel</button>';
+ var acts=isLogin?'<div class="lact"><button class="lk" data-a="manage" aria-label="PIN options"><span class="sd"></span></button></div>':'';
+ if(f.mode==='choose')return '<div class="login"><div class="lcard"><div class="lbrand">Shoptel</div><h1>PIN options</h1><p class="pmsg" role="status">Choose what to do.</p><div class="lact" style="margin-top:16px"><button class="btn" data-a="chg">Change PIN</button><button class="btn danger" data-a="rem">Remove PIN</button></div><div class="lact"><button class="lk" data-a="cancel">Cancel</button></div></div></div>';
+ return '<div class="login"><div class="lcard"><div class="lbrand">Shoptel</div><h1>Admin panel</h1>'+(isLogin?'<p class="sub">Enter your 4-digit PIN to open your store.</p>':'')+'<p class="pmsg" id="pmsg" role="status">'+esc(f.msg)+'</p>'+dots(f.buf.length)+pad(left)+acts+'</div></div>';
+}
+
+function head(t,sub,act){return '<div class="head"><div><h1>'+t+'</h1><p>'+sub+'</p></div>'+(act||'')+'</div>'}
+function uploadBtn(){return '<button class="btn" data-up="">'+ic('plus')+'Upload product</button>'}
+
+function dashHTML(){
+ var units=0,val=0;S.products.forEach(function(p){units+=p.stock;val+=p.stock*p.price});
+ var st=[['Total products',S.products.length,'--s1'],['Categories',S.cats.length,'--s2'],['Units in stock',units,'--s3'],['Stock value',inr(val),'--s4']];
+ var tiles=[['Dress','t1'],['Maligai Porul','t2'],['Jewels','t3']].map(function(t){return '<button class="tile tint'+t[1].slice(1)+'" data-up="'+t[0]+'"><span class="ci">'+ic('up')+'</span><span><small>Upload</small><strong>'+t[0]+'</strong></span></button>'}).join('')
+  +'<button class="tile tint4" data-up=""><span class="ci">'+ic('plus')+'</span><span><small>Add</small><strong>Additional product</strong></span></button>';
+ var chips=S.cats.map(function(c){return '<button class="chip" data-gofilter="'+esc(c)+'">'+esc(c)+'<i>'+count(c)+'</i></button>'}).join('');
+ var rec=S.products.slice(0,6).map(function(p){var ph=photosOf(p)[0];return '<div class="rc"><div class="pph tint'+(catIdx(p.cat)%4+1)+'">'+(ph?'<img src="'+esc(ph.url)+'" alt="">':'<span>'+esc(p.name.charAt(0).toUpperCase())+'</span>')+'</div><h3>'+esc(p.name)+'</h3><p>'+inr(p.price)+' &middot; '+p.stock+' in stock</p></div>'}).join('');
+ return head('Dashboard','Manage your store',uploadBtn())
+  +'<div class="stats">'+st.map(function(s){return '<div class="stat" style="--c:var('+s[2]+')"><b>'+s[1]+'</b><span>'+s[0]+'</span></div>'}).join('')+'</div>'
+  +'<section class="sec"><h2>Quick product upload</h2><div class="tiles">'+tiles+'</div></section>'
+  +'<section class="sec"><h2>Category management</h2><div class="card"><div class="chips">'+chips+'</div><form class="catform"><input type="text" id="newcat-d" maxlength="30" placeholder="New category name" aria-label="New category name"><button class="btn" type="submit">'+ic('plus')+'Add category</button></form></div></section>'
+  +'<section class="sec"><div class="row" style="justify-content:center"><h2>Recent products</h2><button class="btn ghost sm" data-route="products">View all</button></div>'+(rec?'<div class="recent" style="margin-top:10px">'+rec+'</div>':'<div class="empty"><h3>Start your first product</h3><p>Upload a dress, a maligai item or jewellery to see it here.</p></div>')+'</section>';
+}
+
+function fieldsOf(p){
+ var a=[['Name',p.name],['Price',inr(p.price)],['Category',p.cat]];
+ if(p.size)a.push(['Size',p.size]);
+ if(p.desc)a.push(['Description',p.desc]);
+ a.push(['Stock',p.stock+' in stock']);
+ (p.extras||[]).forEach(function(x){if(x.v)a.push([x.l,x.v])});
+ return a;
+}
+function pcard(p){
+ var fs=fieldsOf(p),phs=photosOf(p);
+ var ph=phs.length?'<img src="'+esc(phs[0].url)+'" alt="'+esc(p.name)+'">':'<span>'+esc(p.name.charAt(0).toUpperCase())+'</span>';
+ var st=p.stock<=0?['bad','Out of stock']:p.stock<=5?['warn','Low stock']:['ok','In stock'];
+ var boxes=fs.map(function(f,i){return '<div class="box"><div class="bt"><span class="bl">'+esc(f[0])+'</span><span class="bv">'+esc(f[1])+'</span></div><button class="cp" data-copy="'+p.id+':'+i+'">'+ic('copy')+'Copy</button></div>'}).join('');
+ var del=ui.confirmDel===p.id?'<span class="cf">Delete this product?</span><button class="btn danger sm" data-delyes="'+p.id+'">Delete</button><button class="btn ghost sm" data-delno="1">Keep</button>':'<button class="btn ghost sm" data-del="'+p.id+'">'+ic('trash')+'Delete</button>';
+ var dl=phs.length?'<button class="btn ghost sm" data-dl="'+p.id+'">'+ic('down')+'Download HD</button>':'';
+ return '<article class="pcard cc'+(catIdx(p.cat)%4+1)+'"><header><div class="pph tint'+(catIdx(p.cat)%4+1)+'">'+ph+'</div><div class="pt"><h3>'+esc(p.name)+'</h3><div class="meta"><span class="pill '+st[0]+'">'+st[1]+'</span>'+(phs.length>1?'<span class="pill">'+phs.length+' photos</span>':'')+(p.sample?'<span class="pill">Sample</span>':'')+'</div></div></header><div class="boxes">'+boxes+'</div><footer><button class="btn sm" data-copyall="'+p.id+'">'+ic('copy')+'Copy all</button>'+dl+del+'</footer></article>';
+}
+function filtered(){
+ var q=ui.q.trim().toLowerCase();
+ return S.products.filter(function(p){return (ui.filter==='All'||p.cat===ui.filter)&&(!q||(p.name+' '+p.cat+' '+(p.desc||'')).toLowerCase().indexOf(q)>-1)});
+}
+function plistHTML(){
+ var l=filtered();
+ if(!l.length)return '<div class="empty"><h3>'+(S.products.length?'No products match':'Start your first product')+'</h3><p>'+(S.products.length?'Try another category or search.':'Upload a product and it will be saved here.')+'</p>'+(S.products.length?'':uploadBtn())+'</div>';
+ return '<div class="plist">'+l.map(pcard).join('')+'</div>';
+}
+function productsHTML(){
+ if(ui.filter!=='All'&&S.cats.indexOf(ui.filter)<0)ui.filter='All';
+ var chips=['All'].concat(S.cats).map(function(c){return '<button class="chip'+(c===ui.filter?' on':'')+'" data-filter="'+esc(c)+'">'+esc(c)+'<i>'+(c==='All'?S.products.length:count(c))+'</i></button>'}).join('');
+ return head('Total products','Every product you upload is saved here. Copy any detail with one tap.',uploadBtn())
+  +'<div class="bar"><input type="search" id="q" placeholder="Search products" aria-label="Search products" value="'+esc(ui.q)+'"></div>'
+  +'<div class="chips" style="margin-bottom:14px">'+chips+'</div><div id="plist">'+plistHTML()+'</div>';
+}
+function catsHTML(){
+ var rows=S.cats.map(function(c){var n=count(c),core=CORE.indexOf(c)>-1;
+  return '<div class="crow"><div><strong>'+esc(c)+'</strong><div class="bl">'+n+' product'+(n===1?'':'s')+(core?' &middot; built in':'')+'</div></div>'+(core||n?'<span class="pill">'+(core?'Built in':'In use')+'</span>':'<button class="btn danger sm" data-catdel="'+esc(c)+'">'+ic('trash')+'Remove</button>')+'</div>'}).join('');
+ return head('Categories','Group your products. Add a category for anything new, like footwear or electronics.','')
+  +'<div class="card">'+rows+'<form class="catform"><input type="text" id="newcat-c" maxlength="30" placeholder="New category name" aria-label="New category name"><button class="btn" type="submit">'+ic('plus')+'Add category</button></form></div>';
+}
+function shellHTML(){
+ var nav=[['dashboard','Dashboard','home'],['products','Total products','box'],['categories','Categories','grid']];
+ var v=ui.view==='products'?productsHTML():ui.view==='categories'?catsHTML():dashHTML();
+ return '<div class="shell"><aside class="side"><div class="sin"><div class="brand">Shoptel<small>Manage your store</small></div><nav>'+nav.map(function(n){return '<button class="nav'+(ui.view===n[0]?' on':'')+'" data-route="'+n[0]+'"'+(ui.view===n[0]?' aria-current="page"':'')+'>'+ic(n[2])+'<span>'+n[1]+'</span></button>'}).join('')+'</nav><button class="nav lo" data-a="logout">'+ic('out')+'<span>Logout</span></button></div></aside><main class="main"><div class="min">'+v+'</div></main></div>';
+}
+function render(){
+ var app=$('app');
+ if(!ui.authed){app.innerHTML=loginHTML();return}
+ app.innerHTML=shellHTML();
+}
+
+function routeFromHash(){var h=(location.hash||'').replace('#','');return ROUTES.indexOf(h)>-1?h:'dashboard'}
+function setView(v){ui.view=v;ui.pf=idlePf();ui.confirmDel=null;render();window.scrollTo(0,0)}
+function nav(v){setView(v);try{if(location.hash!=='#'+v)location.hash=v}catch(e){}}
+
+function locked(){return ui.lockUntil>Date.now()}
+function lockTick(){
+ var left=Math.ceil((ui.lockUntil-Date.now())/1000),el=$('pmsg');
+ if(left<=0){ui.fails=0;ui.lockUntil=0;ui.pf=loginPf();if(!ui.authed)render();return}
+ ui.pf.msg='Too many wrong tries. Try again in '+left+'s.';
+ if(el)el.textContent=ui.pf.msg;
+ setTimeout(lockTick,1000);
+}
+function wrong(f){
+ f.buf='';
+ if(!ui.authed){
+  ui.fails++;
+  if(ui.fails>=3){ui.lockUntil=Date.now()+30000;render();lockTick();return}
+  var left=3-ui.fails;f.msg='Wrong PIN. '+left+(left===1?' try':' tries')+' left.';
+ }else f.msg='Wrong PIN. Try again.';
+ render();
+}
+function pinDigit(d){
+ var f=ui.pf;
+ if(!f||f.mode==='idle'||f.mode==='choose')return;
+ if(!ui.authed&&locked())return;
+ if(f.buf.length>=4)return;
+ f.buf+=d;render();
+ if(f.buf.length===4)setTimeout(pinDone,120);
+}
+function pinDone(){
+ var f=ui.pf,m=f.mode,b=f.buf;
+ if(b.length!==4)return;
+ if(m==='login'){
+  if(b===S.pin){ui.authed=true;ui.fails=0;ui.pf=idlePf();ui.view=routeFromHash();render()}else wrong(f);
+  return;
+ }
+ if(m==='manage'){
+  if(b===S.pin){f.mode='choose';f.buf='';f.msg='';render()}else wrong(f);
+  return;
+ }
+ if(m==='old'){
+  if(b===S.pin){f.mode='new';f.buf='';f.msg='Enter a new 4-digit PIN';render()}else wrong(f);
+  return;
+ }
+ if(m==='new'||m==='create'){f.tmp=b;f.buf='';f.mode=(m==='new')?'newc':'createc';f.msg='Enter it again to confirm';render();return}
+ if(m==='newc'||m==='createc'){
+  if(b===f.tmp){
+   S.pin=b;sync();
+   var made=(m==='createc');
+   if(ui.authed)ui.pf=idlePf();else{ui.pf=loginPf();ui.pf.msg='PIN changed. Enter your new PIN.'}
+   render();toast(made?'PIN created':'PIN changed');return;
+  }
+  f.mode=(m==='newc')?'new':'create';f.buf='';f.tmp='';f.msg="PINs didn't match. Enter a new PIN.";render();return;
+ }
+ if(m==='remove'){
+  if(b===S.pin){
+   S.pin=null;sync();ui.fails=0;ui.pf=idlePf();
+   if(!ui.authed){ui.authed=true;ui.view=routeFromHash()}
+   render();toast('PIN removed. Anyone can open this panel.');
+  }else wrong(f);
+ }
+}
+
+function copyText(t,btn){
+ function flash(good){var o=btn.innerHTML;btn.innerHTML=good?'Copied':'Copy failed';btn.classList.toggle('bad',!good);setTimeout(function(){btn.innerHTML=o;btn.classList.remove('bad')},1200)}
+ function fb(){var ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0;left:0;top:0';document.body.appendChild(ta);ta.select();var r=false;try{r=document.execCommand('copy')}catch(e){}document.body.removeChild(ta);flash(r)}
+ try{navigator.clipboard.writeText(t).then(function(){flash(true)},fb)}catch(e){fb()}
+}
+
+async function dlHD(p){
+ var ph=photosOf(p);
+ if(!ph.length)return;
+ toast('Downloading '+ph.length+' photo'+(ph.length>1?'s':'')+'...');
+ for(var i=0;i<ph.length;i++){
+  var u=ph[i].hd||ph[i].url,name=slug(p.name)+'-'+(i+1)+'.jpg';
+  try{
+   var r=await fetch(u),b=await r.blob(),href=URL.createObjectURL(b),a=document.createElement('a');
+   a.href=href;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);
+   setTimeout(function(h){URL.revokeObjectURL(h)},4000,href);
+  }catch(e){try{window.open(u,'_blank')}catch(x){}}
+  await new Promise(function(res){setTimeout(res,350)});
+ }
+}
+async function delProduct(p){
+ if(!p)return;
+ try{
+  if(fbOn()){
+   await FB.F.deleteDoc(FB.F.doc(FB.db,'products',p.id));
+   photosOf(p).forEach(function(ph){[ph.path,ph.hdPath].forEach(function(pt){if(pt)FB.T.deleteObject(FB.T.ref(FB.st,pt)).catch(function(){})})});
+  }
+  S.products=S.products.filter(function(x){return x.id!==p.id});
+  if(!fbOn())save();
+  ui.confirmDel=null;render();toast('Product deleted');
+ }catch(e){toast('Could not delete. Check your connection.')}
+}
+
+function extraSpec(cat){
+ var c=(cat||'').toLowerCase();
+ if(c==='dress')return ['Colour','Fabric'];
+ if(c==='maligai porul')return ['Quantity or weight'];
+ if(c==='jewels')return ['Weight (g)','Purity or metal'];
+ return ['Details'];
+}
+function openForm(cat){form={cat:cat||'',newCat:'',name:'',price:'',stock:'',size:'',desc:'',extras:{},imgs:[],busy:false,err:''};renderModal()}
+function readForm(){
+ if(!form)return;
+ var g=function(id){var e=$(id);return e?e.value:''};
+ form.name=g('f-name');form.price=g('f-price');form.stock=g('f-stock');form.size=g('f-size');form.desc=g('f-desc');form.newCat=g('f-newcat');
+ extraSpec(form.cat).forEach(function(l,i){var e=$('f-x'+i);if(e)form.extras[l]=e.value});
+}
+function renderModal(){
+ var m=$('modal');
+ if(!form){m.hidden=true;m.innerHTML='';return}
+ var opts='<option value="">Choose a category</option>'+S.cats.map(function(c){return '<option'+(c===form.cat?' selected':'')+'>'+esc(c)+'</option>'}).join('');
+ var ex=extraSpec(form.cat).map(function(l,i){return '<div><label for="f-x'+i+'">'+esc(l)+'</label><input id="f-x'+i+'" type="text" maxlength="60" value="'+esc(form.extras[l]||'')+'"></div>'}).join('');
+ var th=form.imgs.map(function(im,i){return '<div class="th"><img src="'+im.thumb+'" alt="Photo '+(i+1)+'"><button type="button" data-rmimg="'+i+'" aria-label="Remove photo '+(i+1)+'">&times;</button></div>'}).join('');
+ m.hidden=false;
+ m.innerHTML='<div class="mback" data-m="close"></div><div class="mdlg" role="dialog" aria-modal="true" aria-labelledby="mt"><h2 id="mt">Upload product</h2><div class="fg">'
+  +'<div class="full"><label for="f-cat">Category</label><select id="f-cat">'+opts+'</select></div>'
+  +'<div class="full"><label for="f-newcat">Or create a new category</label><input id="f-newcat" type="text" maxlength="30" placeholder="Footwear" value="'+esc(form.newCat)+'"></div>'
+  +'<div class="full"><label for="f-name">Product name</label><input id="f-name" type="text" maxlength="80" value="'+esc(form.name)+'"></div>'
+  +'<div><label for="f-price">Price (\u20B9)</label><input id="f-price" type="number" inputmode="decimal" min="0" step="any" value="'+esc(form.price)+'"></div>'
+  +'<div><label for="f-stock">Stock</label><input id="f-stock" type="number" inputmode="numeric" min="0" step="1" value="'+esc(form.stock)+'"></div>'
+  +'<div class="full"><label for="f-size">Size (optional)</label><input id="f-size" type="text" maxlength="40" placeholder="S, M, L, XL" value="'+esc(form.size)+'"></div>'
+  +ex
+  +'<div class="full"><label for="f-desc">Description</label><textarea id="f-desc" maxlength="300">'+esc(form.desc)+'</textarea></div>'
+  +'<div class="full"><label for="f-photo">Photos (up to 8)</label><input id="f-photo" type="file" accept="image/*" multiple>'+(th?'<div class="thumbs">'+th+'</div>':'')+'<p class="hint">'+(fbOn()?'HD copies are saved to Firebase for download.':'Without Firebase, photos are saved small in this browser. HD download needs Firebase.')+'</p></div>'
+  +'</div>'+(form.err?'<p class="err" role="alert">'+esc(form.err)+'</p>':'')
+  +'<div class="mact"><button class="btn ghost" data-m="close">Cancel</button><button class="btn" data-m="save">'+(form.busy?'Working...':'Save product')+'</button></div></div>';
+}
+function processImage(file){
+ return new Promise(function(res){
+  var fr=new FileReader();
+  fr.onload=function(){
+   var im=new Image();
+   im.onload=function(){
+    function draw(max,q,asBlob,cb){var r=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*r));c.height=Math.max(1,Math.round(im.height*r));c.getContext('2d').drawImage(im,0,0,c.width,c.height);if(asBlob)c.toBlob(cb,'image/jpeg',q);else cb(c.toDataURL('image/jpeg',q))}
+    draw(480,0.72,false,function(t){draw(2400,0.9,true,function(b){res(b?{thumb:t,hd:b}:null)})});
+   };
+   im.onerror=function(){res(null)};im.src=fr.result;
+  };
+  fr.onerror=function(){res(null)};fr.readAsDataURL(file);
+ });
+}
+function dataToBlob(d){var p=d.split(','),bin=atob(p[1]),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:'image/jpeg'})}
+async function saveForm(){
+ if(!form||form.busy)return;
+ readForm();
+ var cat=form.newCat.trim()||form.cat,name=form.name.trim(),price=parseFloat(form.price),stock=parseInt(form.stock||'0',10),err='';
+ if(!cat)err='Choose a category or type a new one.';
+ else if(!name)err='Enter a product name.';
+ else if(isNaN(price)||price<0)err='Enter a price.';
+ else if(isNaN(stock)||stock<0)err='Stock must be 0 or more.';
+ if(err){form.err=err;renderModal();return}
+ var hit=S.cats.filter(function(c){return c.toLowerCase()===cat.toLowerCase()})[0],added=false;
+ if(hit)cat=hit;else{S.cats.push(cat);added=true}
+ form.busy=true;form.err='';renderModal();
+ var id=uid(),photos=[];
+ try{
+  if(fbOn()){
+   var T=FB.T;
+   for(var i=0;i<form.imgs.length;i++){
+    var im=form.imgs[i],b0='products/'+id+'/'+i+'-'+Date.now(),tp=b0+'-thumb.jpg',hp=b0+'-hd.jpg',tr=T.ref(FB.st,tp),hr=T.ref(FB.st,hp);
+    await T.uploadBytes(tr,dataToBlob(im.thumb),{contentType:'image/jpeg'});
+    await T.uploadBytes(hr,im.hd,{contentType:'image/jpeg'});
+    photos.push({url:await T.getDownloadURL(tr),hd:await T.getDownloadURL(hr),path:tp,hdPath:hp});
+   }
+  }else photos=form.imgs.map(function(im){return {url:im.thumb}});
+  var extras=extraSpec(form.cat).map(function(l){return {l:l,v:(form.extras[l]||'').trim()}}).filter(function(x){return x.v});
+  var p={id:id,cat:cat,name:name,price:price,stock:stock,size:form.size.trim(),desc:form.desc.trim(),extras:extras,photos:photos,sample:false,added:Date.now()};
+  if(fbOn()){
+   await FB.F.setDoc(FB.F.doc(FB.db,'products',id),p);
+   if(added)await dbSettings();
+   S.products.unshift(p);
+  }else{
+   S.products.unshift(p);
+   if(!save()){S.products.shift();throw new Error('quota')}
+  }
+ }catch(e){
+  if(added)S.cats.pop();
+  form.busy=false;
+  form.err=(e&&e.message==='quota')?'Browser storage is full. Use fewer photos or delete a product.':'Could not save. Check your Firebase setup and connection.';
+  renderModal();return;
+ }
+ form=null;renderModal();render();toast('Product saved');
+}
+function addCat(name){
+ name=name.trim();
+ if(!name){toast('Enter a category name');return}
+ if(S.cats.some(function(c){return c.toLowerCase()===name.toLowerCase()})){toast('That category already exists');return}
+ S.cats.push(name);sync();render();toast('Category added');
+}
+
+document.addEventListener('click',function(e){
+ var el=e.target.closest('[data-route],[data-up],[data-copy],[data-copyall],[data-dl],[data-del],[data-delyes],[data-delno],[data-filter],[data-gofilter],[data-d],[data-a],[data-catdel],[data-m],[data-rmimg]');
+ if(!el)return;
+ var d=el.dataset;
+ if('route' in d){nav(d.route);return}
+ if('up' in d){openForm(d.up);return}
+ if('m' in d){if(d.m==='close'){form=null;renderModal()}else saveForm();return}
+ if('rmimg' in d){readForm();form.imgs.splice(+d.rmimg,1);renderModal();return}
+ if('d' in d){pinDigit(d.d);return}
+ if('a' in d){
+  var a=d.a;
+  if(a==='back'){ui.pf.buf=ui.pf.buf.slice(0,-1);render()}
+  else if(a==='cancel'){if(!ui.authed&&!S.pin){ui.authed=true;ui.pf=idlePf()}else ui.pf=ui.authed?idlePf():loginPf();render()}
+  else if(a==='manage'){ui.pf={mode:'manage',buf:'',tmp:'',msg:'Enter your PIN'};render()}
+  else if(a==='chg'){ui.pf={mode:'new',buf:'',tmp:'',msg:'Enter a new 4-digit PIN'};render()}
+  else if(a==='rem'){ui.pf={mode:'remove',buf:'',tmp:'',msg:'Enter your PIN again to remove it'};render()}
+  else if(a==='old'){ui.pf={mode:'old',buf:'',tmp:'',msg:'Enter your current PIN'};render()}
+  else if(a==='remove'){ui.pf={mode:'remove',buf:'',tmp:'',msg:'Enter your PIN to remove it'};render()}
+  else if(a==='create'){ui.pf={mode:'create',buf:'',tmp:'',msg:'Choose a 4-digit PIN'};render()}
+  else if(a==='logout'){
+   if(!S.pin){ui.authed=false;ui.fails=0;ui.pf={mode:'create',buf:'',tmp:'',msg:'Choose a 4-digit PIN'};render();return}
+   ui.authed=false;ui.fails=0;ui.pf=loginPf();render();
+  }
+  return;
+ }
+ if('filter' in d){ui.filter=d.filter;render();return}
+ if('gofilter' in d){ui.filter=d.gofilter;nav('products');return}
+ if('copy' in d){var pr=d.copy.split(':'),p=find(pr[0]);if(p){var f=fieldsOf(p)[+pr[1]];if(f)copyText(f[1],el)}return}
+ if('copyall' in d){var q=find(d.copyall);if(q)copyText(fieldsOf(q).map(function(f){return f[0]+': '+f[1]}).join('\n'),el);return}
+ if('dl' in d){dlHD(find(d.dl));return}
+ if('del' in d){ui.confirmDel=d.del;$('plist').innerHTML=plistHTML();return}
+ if('delno' in d){ui.confirmDel=null;$('plist').innerHTML=plistHTML();return}
+ if('delyes' in d){delProduct(find(d.delyes));return}
+ if('catdel' in d){var n=d.catdel;if(count(n)===0&&CORE.indexOf(n)<0){S.cats=S.cats.filter(function(c){return c!==n});sync();render();toast('Category removed')}return}
+});
+document.addEventListener('submit',function(e){
+ if(e.target.classList.contains('catform')){e.preventDefault();var i=e.target.querySelector('input');addCat(i.value)}
+});
+document.addEventListener('input',function(e){
+ if(e.target.id==='q'){ui.q=e.target.value;$('plist').innerHTML=plistHTML()}
+});
+document.addEventListener('change',function(e){
+ var t=e.target;
+ if(t.id==='f-cat'&&form){readForm();form.cat=t.value;renderModal();var s=$('f-cat');if(s)s.focus()}
+ else if(t.id==='f-photo'&&form&&t.files&&t.files.length){
+  readForm();
+  var room=8-form.imgs.length,files=Array.prototype.slice.call(t.files,0,Math.max(0,room));
+  if(!files.length){form.err='You can add up to 8 photos.';renderModal();return}
+  form.busy=true;form.err='';renderModal();
+  Promise.all(files.map(processImage)).then(function(rs){
+   if(!form)return;
+   rs.forEach(function(r){if(r)form.imgs.push(r)});
+   form.busy=false;
+   if(rs.some(function(r){return !r}))form.err='One photo could not be read.';
+   renderModal();
+  });
+ }
+});
+document.addEventListener('keydown',function(e){
+ var t=e.target&&e.target.tagName;
+ if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT')return;
+ if(e.key==='Escape'&&form){form=null;renderModal();return}
+ if(form)return;
+ var padOn=!ui.authed;
+ if(!padOn)return;
+ if(/^[0-9]$/.test(e.key)){pinDigit(e.key);e.preventDefault()}
+ else if(e.key==='Backspace'){ui.pf.buf=ui.pf.buf.slice(0,-1);render()}
+});
+window.addEventListener('hashchange',function(){var v=routeFromHash();if(ui.authed&&v!==ui.view)setView(v)});
+
+function start(){ui.authed=!S.pin;ui.pf=ui.authed?idlePf():loginPf();ui.view=routeFromHash();render()}
+if(fbOn()){
+ $('app').innerHTML='<div class="login"><div class="lcard"><div class="lbrand">Shoptel</div><p class="sub">Loading your store...</p></div></div>';
+ initFB().then(loadRemote).then(start).catch(function(){
+  $('app').innerHTML='<div class="login"><div class="lcard"><div class="lbrand">Shoptel</div><h2>Could not connect to Firebase</h2><p class="sub">Check your config, your Firestore rules and your internet connection, then reload this page.</p></div></div>';
+ });
+}else{load();start()}
+})();
+</script>
+
+</body></html>
