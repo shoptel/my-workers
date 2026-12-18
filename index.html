@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shoptel</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap">
+<style>
+:root{--bg:#F4F1FB;--surf:#fff;--fg:#1D1533;--mut:#6A6288;--line:#E2DCF1;--brand:#5B2FD1}
+@media (prefers-color-scheme:dark){:root{--bg:#130F21;--surf:#1D1830;--fg:#EEEAFB;--mut:#A8A0C7;--line:#31294F;--brand:#9B7BFF}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 Inter,'Noto Sans Tamil',system-ui,sans-serif}
+header{background:var(--brand);color:#fff;padding:16px}
+header h1{margin:0;font-size:20px}
+main{max-width:1100px;margin:0 auto;padding:16px}
+input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surf);color:var(--fg);font:inherit}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chip{border:1px solid var(--line);background:var(--surf);color:var(--fg);border-radius:999px;padding:6px 13px;cursor:pointer;font:inherit}
+.chip.on{background:var(--brand);color:#fff;border-color:transparent}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:14px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.card img{width:100%;height:180px;object-fit:cover;display:block;background:var(--line)}
+.card div{padding:10px 12px}
+.card h3{margin:0 0 4px;font-size:15px;overflow-wrap:anywhere}
+.price{font-weight:600;color:var(--brand)}
+.sm{color:var(--mut);font-size:12px;margin:4px 0 0}
+.msg{text-align:center;color:var(--mut);padding:40px 0}
+</style>
+</head>
+<body>
+<header><h1>Shoptel</h1></header>
+<main>
+  <input id="q" placeholder="தேடு / Search">
+  <div class="chips" id="chips"></div>
+  <div class="grid" id="grid"></div>
+  <p class="msg" id="msg">ஏற்றுகிறது...</p>
+</main>
+<script type="module">
+/* admin.html-ல போட்ட அதே Firebase config-ஐ இங்கேயும் போடுங்க */
+const FIREBASE_CONFIG={apiKey:'',authDomain:'',projectId:'',storageBucket:'',messagingSenderId:'',appId:''};
+
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getFirestore,collection,getDocs} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let all=[],cat='All',q='';
+
+function draw(){
+  const cats=['All',...new Set(all.map(p=>p.cat))];
+  $('chips').innerHTML=cats.map(c=>`<button class="chip${c===cat?' on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  const list=all.filter(p=>(cat==='All'||p.cat===cat)&&(p.name||'').toLowerCase().includes(q));
+  $('grid').innerHTML=list.map(p=>{
+    const ph=(p.photos&&p.photos[0])||{};
+    const ex=(p.extras||[]).map(x=>`${esc(x.l)}: ${esc(x.v)}`).join(' · ');
+    return `<div class="card">${ph.url?`<a href="${esc(ph.hd||ph.url)}" target="_blank" rel="noopener"><img src="${esc(ph.url)}" alt="${esc(p.name)}" loading="lazy"></a>`:''}
+      <div><h3>${esc(p.name)}</h3><div class="price">₹${Number(p.price||0).toLocaleString('en-IN')}</div>
+      ${p.size?`<p class="sm">Size: ${esc(p.size)}</p>`:''}${ex?`<p class="sm">${ex}</p>`:''}${p.desc?`<p class="sm">${esc(p.desc)}</p>`:''}</div></div>`;
+  }).join('');
+  $('msg').textContent=list.length?'':'பொருட்கள் எதுவும் இல்லை';
+}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){cat=b.dataset.c;draw()}});
+$('q').addEventListener('input',e=>{q=e.target.value.toLowerCase();draw()});
+
+(async()=>{
+  try{
+    const db=getFirestore(initializeApp(FIREBASE_CONFIG));
+    const snap=await getDocs(collection(db,'products'));
+    all=snap.docs.map(d=>d.data()).sort((a,b)=>(b.added||0)-(a.added||0));
+    draw();
+  }catch(e){$('msg').textContent='தகவலை ஏற்ற முடியவில்லை. Firebase config / rules சரிபாருங்க.'}
+})();
+</script>
+</body>
+</html>
